@@ -36,6 +36,10 @@ const AuditView = lazy(() => import('@/components/indos/views/audit-view').then(
 const SettingsView = lazy(() => import('@/components/indos/views/settings-view').then(m => ({ default: m.SettingsView })))
 const DeploymentView = lazy(() => import('@/components/indos/views/deployment-view').then(m => ({ default: m.DeploymentView })))
 const DuckFarmView = lazy(() => import('@/components/indos/views/duck-farm-view').then(m => ({ default: m.DuckFarmView })))
+const AlertRoutingView = lazy(() => import('@/components/indos/views/alert-routing-view').then(m => ({ default: m.AlertRoutingView })))
+const ApiKeysView = lazy(() => import('@/components/indos/views/api-keys-view').then(m => ({ default: m.ApiKeysView })))
+const EnergyCostView = lazy(() => import('@/components/indos/views/energy-cost-view').then(m => ({ default: m.EnergyCostView })))
+const AutomationRulesView = lazy(() => import('@/components/indos/views/automation-rules-view').then(m => ({ default: m.AutomationRulesView })))
 
 const VIEW_MAP: Record<ViewId, React.LazyExoticComponent<React.ComponentType>> = {
   dashboard: DashboardView,
@@ -60,6 +64,10 @@ const VIEW_MAP: Record<ViewId, React.LazyExoticComponent<React.ComponentType>> =
   settings: SettingsView,
   deployment: DeploymentView,
   duckfarm: DuckFarmView,
+  alertrouting: AlertRoutingView,
+  apikeys: ApiKeysView,
+  'energy-cost': EnergyCostView,
+  'automation-rules': AutomationRulesView,
 }
 
 function ViewLoader() {

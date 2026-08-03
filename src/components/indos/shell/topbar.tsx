@@ -41,6 +41,10 @@ const VIEW_TITLES: Record<ViewId, string> = {
   audit: 'Audit Logs',
   deployment: 'Deployment Guide',
   duckfarm: 'Duck Farm Controller',
+  alertrouting: 'Alert Routing',
+  apikeys: 'API Key Management',
+  'energy-cost': 'Energy Cost Calculator',
+  'automation-rules': 'Automation Rules',
 }
 
 export function Topbar() {

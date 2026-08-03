@@ -511,5 +511,115 @@ model Webhook {
   lastFired   DateTime?
   deliveries  Int      @default(0)
   failures    Int      @default(0)
+  orgId       String?
   createdAt   DateTime @default(now())
+
+  @@index([orgId])
+  @@index([event])
+}
+
+// ─── Notification Channels (Phase 17 — Alert Routing) ────────────────
+model NotificationChannel {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // line | email | sms | webhook | slack
+  config      String   // JSON: { token, targets } or { webhook_url }
+  enabled     Boolean  @default(true)
+  orgId       String?
+  logs        NotificationLog[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orgId])
+  @@index([type])
+}
+
+model NotificationLog {
+  id          String   @id @default(cuid())
+  channelId   String
+  channel     NotificationChannel @relation(fields: [channelId], references: [id])
+  alarmId     String?
+  recipient   String
+  status      String   @default("pending") // pending | sent | failed
+  error       String?
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([channelId])
+  @@index([alarmId])
+  @@index([createdAt])
+}
+
+// ─── Automation Rules (Phase 17 — Rule Engine) ───────────────────────
+model AutomationRule {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  trigger     String   // alarm.severity | device.offline | telemetry.threshold | schedule
+  condition   String   // JSON: { metric, operator, value } or { severity, category }
+  action      String   // notify | webhook | workorder | command
+  actionConfig String  // JSON: { channelIds, webhookUrl, workOrderTemplate, commandTopic }
+  enabled     Boolean  @default(true)
+  lastFired   DateTime?
+  fireCount   Int      @default(0)
+  orgId       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orgId])
+  @@index([trigger])
+}
+
+// ─── Device API Keys (Phase 17 — API Key Management) ─────────────────
+model DeviceApiKey {
+  id          String   @id @default(cuid())
+  deviceId    String
+  keyHash     String   @unique // bcrypt hash of the API key
+  keyPrefix   String   // first 8 chars for display (e.g., "indos_x8")
+  name        String   @default("default") // human-readable label
+  scopes      String   @default("telemetry:publish") // comma-separated scopes
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdBy   String?  // admin email who created it
+  orgId       String?
+  createdAt   DateTime @default(now())
+
+  @@index([deviceId])
+  @@index([orgId])
+  @@index([keyPrefix])
+}
+
+// ─── Energy Cost Records (Phase 17 — Energy Calculator) ──────────────
+model EnergyCost {
+  id          String   @id @default(cuid())
+  deviceId    String
+  orgId       String?
+  projectName String?
+  kwh         Float    @default(0)
+  costBaht    Float    @default(0)
+  tariffRate  Float    @default(4.5) // THB per kWh (default industrial rate)
+  period      String   // "2026-07" (YYYY-MM)
+  peakKw      Float    @default(0)
+  offPeakKwh  Float    @default(0)
+  peakKwh     Float    @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([deviceId])
+  @@index([orgId])
+  @@index([period])
+}
+
+// ─── Energy Tariff Config ────────────────────────────────────────────
+model EnergyTariff {
+  id          String   @id @default(cuid())
+  name        String
+  peakRate    Float    @default(5.8)   // THB/kWh peak hours
+  offPeakRate Float    @default(3.2)   // THB/kWh off-peak
+  peakHours   String   @default("09:00-22:00") // JSON or simple format
+  serviceCharge Float  @default(312.24) // fixed monthly charge THB
+  orgId       String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

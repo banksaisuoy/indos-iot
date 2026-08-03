@@ -22,6 +22,10 @@ export type ViewId =
   | 'audit'
   | 'deployment'
   | 'duckfarm'
+  | 'alertrouting'
+  | 'apikeys'
+  | 'energy-cost'
+  | 'automation-rules'
 
 export interface TelemetryPoint {
   deviceId: string

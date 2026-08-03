@@ -8,7 +8,7 @@ import {
   LayoutDashboard, FolderKanban, Cpu, Radio, Zap, Leaf, Bell, Wrench,
   BarChart3, Network, MapPin, Camera, RefreshCw, Workflow, Bot, FileText,
   Puzzle, Building2, ScrollText, Settings, Activity, CircuitBoard, ShieldCheck,
-  ChevronLeft, ChevronRight, Server, Rocket, Wind,
+  ChevronLeft, ChevronRight, Server, Rocket, Wind, Key, BellRing, Coins,
 } from 'lucide-react'
 import { LiveDot } from '@/components/indos/shared/charts'
 
@@ -72,11 +72,15 @@ const NAV: NavGroup[] = [
     items: [
       { id: 'ai', label: 'AI Center', icon: Bot },
       { id: 'reports', label: 'Reports', icon: FileText },
+      { id: 'energy-cost', label: 'Energy Costs', icon: Coins },
     ],
   },
   {
     title: 'System',
     items: [
+      { id: 'alertrouting', label: 'Alert Routing', icon: BellRing },
+      { id: 'automation-rules', label: 'Automation Rules', icon: Workflow },
+      { id: 'apikeys', label: 'API Keys', icon: Key },
       { id: 'plugins', label: 'Plugin Marketplace', icon: Puzzle },
       { id: 'organizations', label: 'Organizations', icon: Building2 },
       { id: 'audit', label: 'Audit Logs', icon: ScrollText },
