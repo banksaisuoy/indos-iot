@@ -46,7 +46,7 @@ async function main() {
   // ─── Admin user — platform-level (orgId = null, cross-org by design) ──
   // RECOMMENDED: keep admin's orgId null so admin sees ALL orgs.
   // To restrict an admin to one org, set orgId explicitly (defensive option).
-  const passwordHash = bcrypt.hashSync('indos123', 10)
+  const passwordHash = bcrypt.hashSync('admin', 10)
   const admin = await db.user.upsert({
     where: { email: 'admin@indos.io' },
     update: { orgId: null }, // force platform-level on re-seed
@@ -59,10 +59,10 @@ async function main() {
       orgId: null, // platform-level (cross-org)
     },
   })
-  console.log(`  ✅ Admin user: ${admin.email} / indos123 (orgId: null = platform-level)`)
+  console.log(`  ✅ Admin user: ${admin.email} / admin (orgId: null = platform-level)`)
 
   // ─── Engineer user scoped to Acme Industries (NEW in Phase 11) ────────
-  const acmePasswordHash = bcrypt.hashSync('acme123', 10)
+  const acmePasswordHash = bcrypt.hashSync('acme', 10)
   const acmeEngineer = await db.user.upsert({
     where: { email: 'engineer@acme.io' },
     update: { orgId: orgAcme.id, role: 'engineer', status: 'active', password: acmePasswordHash },
@@ -75,7 +75,7 @@ async function main() {
       orgId: orgAcme.id,
     },
   })
-  console.log(`  ✅ Acme engineer: ${acmeEngineer.email} / acme123 (orgId: ${orgAcme.id})`)
+  console.log(`  ✅ Acme engineer: ${acmeEngineer.email} / acme (orgId: ${orgAcme.id})`)
 
   // ─── Demo project (under IndOS Demo) ──────────────────────────────────
   const project = await db.project.upsert({
@@ -230,8 +230,8 @@ async function main() {
   console.log('  1. Start dev: bun run dev')
   console.log('  2. Start telemetry: cd mini-services/telemetry && bun run dev')
   console.log('  3. Open: http://localhost:3000')
-  console.log('  4. Login as admin (cross-org): admin@indos.io / indos123')
-  console.log('  5. Login as Acme engineer (org-scoped): engineer@acme.io / acme123')
+  console.log('  4. Login as admin (cross-org): admin@indos.io / admin')
+  console.log('  5. Login as Acme engineer (org-scoped): engineer@acme.io / acme')
   console.log('  6. Generate OTA keys: bun run scripts/generate-ota-keys.ts')
   console.log('')
   console.log('✅ Seed complete.')
