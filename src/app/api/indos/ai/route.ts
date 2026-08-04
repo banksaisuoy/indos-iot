@@ -115,30 +115,24 @@ export const POST = withErrorHandler(apiHandler('viewer', RATE_LIMITS.ai, async 
     ])
     const context = `Live platform context: ${projectCount} projects, ${deviceCount} registered devices, ${activeAlarms} active alarms, ${woOpen} open/in-progress work orders. The user is on the IndOS web console.`
 
-    // On Vercel production, skip z-ai SDK (incompatible with edge runtime) and
-    // go straight to OpenRouter/Manas. In dev/sandbox, try z-ai first.
-    const isVercelProd = !!process.env.VERCEL && process.env.NODE_ENV === 'production'
-
-    if (!isVercelProd) {
-      try {
-        const zai = await ZAI.create()
-        const completion = await zai.chat.completions.create({
-          messages: [
-            { role: 'assistant' as const, content: SYSTEM_PROMPT },
-            { role: 'user' as const, content: context },
-            ...messages,
-          ],
-          thinking: { type: 'disabled' },
-        })
-        const content = completion.choices[0]?.message?.content || ''
-        return NextResponse.json({ reply: content })
-      } catch (zaiErr) {
-        console.log('[indos-ai] z-ai failed, trying OpenRouter/Manas...')
-        return await tryOpenRouterAndManas(SYSTEM_PROMPT, context, messages, req)
-      }
-    } else {
-      return await tryOpenRouterAndManas(SYSTEM_PROMPT, context, messages, req)
+    // Try z-ai SDK first (works in dev + production), fall back to OpenRouter/Manas.
+    // Previously z-ai was skipped on Vercel, but it works fine on Node.js runtime.
+    try {
+      const zai = await ZAI.create()
+      const completion = await zai.chat.completions.create({
+        messages: [
+          { role: 'assistant' as const, content: SYSTEM_PROMPT },
+          { role: 'user' as const, content: context },
+          ...messages,
+        ],
+        thinking: { type: 'disabled' },
+      })
+      const content = completion.choices[0]?.message?.content || ''
+      if (content) return NextResponse.json({ reply: content })
+    } catch (zaiErr) {
+      console.log('[indos-ai] z-ai failed, trying OpenRouter/Manas...')
     }
+    return await tryOpenRouterAndManas(SYSTEM_PROMPT, context, messages, req)
   } catch (e: any) {
     console.error('[indos-ai] error', e)
     return NextResponse.json(
