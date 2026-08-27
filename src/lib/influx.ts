@@ -54,6 +54,7 @@ export function writeTelemetry(params: {
   metric: string
   unit: string
   value: number
+  orgId?: string | null
   ts?: Date
 }): void {
   if (!writeApi) return // InfluxDB not configured — caller should fallback to SQLite
@@ -61,6 +62,8 @@ export function writeTelemetry(params: {
   try {
     const point = new Point('telemetry')
       .tag('deviceId', params.deviceId)
+    if (params.orgId) point.tag('orgId', params.orgId)
+    point
       .tag('project', params.project)
       .tag('metric', params.metric)
       .tag('unit', params.unit)
@@ -90,22 +93,29 @@ export async function flushTelemetry(): Promise<void> {
  * Query historical telemetry from InfluxDB.
  * Returns array of { ts, value } points.
  */
+function escapeFluxString(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 export async function queryTelemetry(params: {
   deviceId: string
+  orgId?: string
   metric?: string
   range?: string // e.g. '24h', '7d', '1h'
   limit?: number
 }): Promise<{ ts: string; value: number; metric: string; unit: string }[]> {
   if (!influxAvailable || !INFLUX_URL) return []
 
-  const range = params.range || '24h'
-  const metricFilter = params.metric ? ` AND r.metric == "${params.metric}"` : ''
-  const limit = params.limit || 240
+  const range = /^\d+(m|h|d|w)$/.test(params.range || '') ? params.range! : '24h'
+  const deviceId = escapeFluxString(params.deviceId)
+  const orgFilter = params.orgId ? ` AND r.orgId == "${escapeFluxString(params.orgId)}"` : ''
+  const metricFilter = params.metric ? ` AND r.metric == "${escapeFluxString(params.metric)}"` : ''
+  const limit = Math.max(1, Math.min(params.limit || 240, 2000))
 
   const query = `
     from(bucket: "${INFLUX_BUCKET}")
       |> range(start: -${range})
-      |> filter(fn: (r) => r._measurement == "telemetry" AND r.deviceId == "${params.deviceId}"${metricFilter})
+      |> filter(fn: (r) => r._measurement == "telemetry" AND r.deviceId == "${deviceId}"${orgFilter}${metricFilter})
       |> sort(columns: ["_time"], desc: true)
       |> limit(n: ${limit})
   `

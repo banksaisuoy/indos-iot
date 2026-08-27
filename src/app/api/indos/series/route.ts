@@ -6,6 +6,14 @@ function seeded(seed: number) { let s = seed; return () => { s = (s*9301+49297)%
 function gen(seed: number, base: number, amp: number, noise: number, points = 96) { const rnd = seeded(seed); const out: {t:string;v:number}[] = []; const now = Date.now(); for (let i = points-1; i >= 0; i--) { const ts = new Date(now - i*15*60000); const hour = ts.getHours()+ts.getMinutes()/60; const daily = Math.sin(((hour-6)/24)*Math.PI*2)*amp; const jitter = (rnd()-0.5)*noise*2; out.push({ t: ts.toISOString(), v: Number(Math.max(0, base+daily+jitter).toFixed(2)) }) } return out }
 export const GET = withErrorHandler(apiHandler('viewer', RATE_LIMITS.read, async (req: NextRequest) => {
   const kind = new URL(req.url).searchParams.get('kind') || 'energy'
+  const demoMode = process.env.INDOS_DEMO_MODE === 'true' || process.env.NODE_ENV !== 'production'
+  // Keep the response contract for the existing UI, but never present synthetic
+  // values as live plant data in production unless demo mode is explicit.
+  if (!demoMode) {
+    return NextResponse.json({ kind, series: {}, kpis: {}, source: 'live', hasData: false, message: 'No live series configured' }, {
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
   let series: Record<string,{t:string;v:number}[]> = {}; let kpis: Record<string,number> = {}
   switch (kind) {
     case 'energy': series = { consumption: gen(11,320,110,18), generation: gen(12,90,70,10), solar: gen(13,40,60,6), grid: gen(14,250,80,14) }; kpis = { totalKwh: 7684, peakKw: 488, costToday: 3842, carbonKg: 3120, powerFactor: 0.92, loadFactor: 0.78 }; break
@@ -17,5 +25,7 @@ export const GET = withErrorHandler(apiHandler('viewer', RATE_LIMITS.read, async
     case 'production': series = { units: gen(71,420,90,14), defects: gen(72,8,5,1.5), scrap: gen(73,4,3,0.8) }; kpis = { totalUnits: 9840, goodUnits: 9420, defectRate: 4.2, scrapRate: 2.1, downtimeMin: 96 }; break
     default: series = { value: gen(99,50,20,3) }
   }
-  return NextResponse.json({ kind, series, kpis })
+  return NextResponse.json({ kind, series, kpis, source: 'demo', hasData: true }, {
+    headers: { 'Cache-Control': 'no-store' },
+  })
 }))
