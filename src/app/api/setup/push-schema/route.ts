@@ -455,11 +455,16 @@ CREATE TABLE "Webhook" (
 );
 `
 
-export async function GET(req: Request) {
-  const url = new URL(req.url)
-  const token = url.searchParams.get('token')
+export async function POST(req: Request) {
+  // This endpoint executes destructive DDL and must be explicitly enabled for
+  // the one-time migration window. Keeping it disabled by default prevents an
+  // accidentally exposed setup route from dropping production tables.
+  if (process.env.NODE_ENV === 'production' && process.env.SETUP_SCHEMA_PUSH_ENABLED !== 'true') {
+    return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+  }
+  const token = req.headers.get('x-setup-token')
   if (!process.env.SETUP_TOKEN || token !== process.env.SETUP_TOKEN) {
-    return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+    return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
   }
   try {
     // Execute the DDL in chunks (Postgres query limit)
@@ -476,8 +481,9 @@ export async function GET(req: Request) {
       }
     }
     const userCount = await db.user.count()
-    return NextResponse.json({ ok: true, executed, userCount, message: 'Schema created. Now run /api/setup/seed' })
+    return NextResponse.json({ ok: true, executed, userCount, message: 'Schema created. Now run /api/setup/seed' }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: (e.message || '').slice(0, 500) }, { status: 500 })
+    console.error('[setup] schema push failed:', e)
+    return NextResponse.json({ ok: false, error: 'SCHEMA_PUSH_FAILED' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
   }
 }
