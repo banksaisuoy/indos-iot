@@ -15,6 +15,8 @@ export default function LoginPage() {
   const [logs, setLogs] = useState<string[]>([])
 
   const log = (msg: string) => {
+    // Debug details are useful locally but must not be rendered or logged in production.
+    if (process.env.NODE_ENV === 'production') return
     const ts = new Date().toLocaleTimeString('en-GB', { hour12: false })
     const entry = `[${ts}] ${msg}`
     console.log(entry)
@@ -109,7 +111,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="admin@indos.io" value={email}
+                <Input id="email" type="email" placeholder="you@example.com" value={email}
                   onChange={(e) => setEmail(e.target.value)} required autoFocus disabled={loading} />
               </div>
               <div className="space-y-2">
@@ -130,13 +132,15 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-3 rounded-md border border-border/50 bg-muted/30 p-2 text-center text-[10px] text-muted-foreground">
-              Demo: <span className="font-mono text-primary">admin@indos.io</span> / <span className="font-mono text-primary">indos123</span>
-            </div>
+            {process.env.NODE_ENV !== 'production' && (
+              <div className="mt-3 rounded-md border border-border/50 bg-muted/30 p-2 text-center text-[10px] text-muted-foreground">
+                Development demo credentials are available in the local seed/test guide only.
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {logs.length > 0 && (
+        {process.env.NODE_ENV !== 'production' && logs.length > 0 && (
           <Card className="border-amber-500/30 bg-amber-500/5">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-xs text-amber-400">

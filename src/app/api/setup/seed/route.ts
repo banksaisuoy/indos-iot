@@ -8,21 +8,46 @@ import { buildSignedManifest } from '@/lib/ota-signing'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-export async function GET(req: Request) {
-  const url = new URL(req.url)
-  const token = url.searchParams.get('token')
+export async function GET() {
+  return NextResponse.json({ error: 'METHOD_NOT_ALLOWED', message: 'Use POST with x-setup-token' }, {
+    status: 405,
+    headers: { Allow: 'POST' },
+  })
+}
+
+export async function POST(req: Request) {
+  const token = req.headers.get('x-setup-token')
   if (!process.env.SETUP_TOKEN || token !== process.env.SETUP_TOKEN) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   }
+
+  const isProduction = process.env.NODE_ENV === 'production'
+  const adminEmail = process.env.SETUP_ADMIN_EMAIL || 'admin@indos.io'
+  const adminPassword = process.env.SETUP_ADMIN_PASSWORD || (!isProduction ? 'indos123' : '')
+  const engineerPassword = process.env.SETUP_ENGINEER_PASSWORD || (!isProduction ? 'acme123' : '')
+  if (!adminPassword) {
+    return NextResponse.json({ error: 'SETUP_ADMIN_PASSWORD is required in production' }, { status: 500 })
+  }
+
   try {
     await db.organization.upsert({ where: { id: 'org-default' }, update: {}, create: { id: 'org-default', name: 'IndOS Demo', type: 'operator', industry: 'Manufacturing', country: 'Thailand' } })
     await db.organization.upsert({ where: { id: 'org-acme' }, update: {}, create: { id: 'org-acme', name: 'Acme Industries', type: 'operator', industry: 'Heavy Industry', country: 'Singapore' } })
 
-    const adminHash = bcrypt.hashSync('indos123', 10)
-    await db.user.upsert({ where: { email: 'admin@indos.io' }, update: {}, create: { id: 'user-admin', email: 'admin@indos.io', name: 'Admin', role: 'admin', password: adminHash, orgId: null, status: 'active' } })
+    const adminHash = bcrypt.hashSync(adminPassword, 12)
+    await db.user.upsert({
+      where: { email: adminEmail },
+      update: { password: adminHash, role: 'admin', orgId: null, status: 'active' },
+      create: { id: 'user-admin', email: adminEmail, name: 'Admin', role: 'admin', password: adminHash, orgId: null, status: 'active' },
+    })
 
-    const engHash = bcrypt.hashSync('acme123', 10)
-    await db.user.upsert({ where: { email: 'engineer@acme.io' }, update: {}, create: { id: 'user-acme-eng', email: 'engineer@acme.io', name: 'Acme Engineer', role: 'engineer', password: engHash, orgId: 'org-acme', status: 'active' } })
+    if (engineerPassword) {
+      const engHash = bcrypt.hashSync(engineerPassword, 12)
+      await db.user.upsert({
+        where: { email: 'engineer@acme.io' },
+        update: { password: engHash, role: 'engineer', orgId: 'org-acme', status: 'active' },
+        create: { id: 'user-acme-eng', email: 'engineer@acme.io', name: 'Acme Engineer', role: 'engineer', password: engHash, orgId: 'org-acme', status: 'active' },
+      })
+    }
 
     await db.project.upsert({ where: { slug: 'demo-factory' }, update: {}, create: { id: 'proj-demo', name: 'Demo Factory', slug: 'demo-factory', category: 'factory', status: 'active', orgId: 'org-default', location: 'Bangkok, TH', lat: 13.7563, lng: 100.5018 } })
     await db.project.upsert({ where: { slug: 'acme-plant-a' }, update: {}, create: { id: 'proj-acme', name: 'Acme Plant A', slug: 'acme-plant-a', category: 'factory', status: 'active', orgId: 'org-acme', location: 'Singapore, SG', lat: 1.3521, lng: 103.8198 } })
@@ -93,9 +118,10 @@ export async function GET(req: Request) {
       cameras: await db.camera.count(),
       settings: await db.setting.count(),
       firmware: await db.firmware.count(),
-      message: 'Seed complete. Login: admin@indos.io / indos123',
+      message: 'Seed complete.',
     })
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: (e.message || '').slice(0, 500), stack: (e.stack || '').slice(0, 300) }, { status: 500 })
+    console.error('[setup/seed] failed:', e)
+    return NextResponse.json({ ok: false, error: 'Seed failed' }, { status: 500 })
   }
 }

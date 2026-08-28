@@ -259,17 +259,20 @@ function initInflux() {
 }
 initInflux()
 
-function persistTelemetry(params: { deviceId: string; name: string; project: string; metric: string; unit: string; value: number }) {
+function persistTelemetry(params: { deviceId: string; name: string; project: string; metric: string; unit: string; value: number; orgId?: string | null }) {
   if (!influxWriteApi) return
   try {
-    const point = new Point('telemetry')
+        const point = new Point('telemetry')
       .tag('deviceId', params.deviceId)
+    if (params.orgId) point.tag('orgId', params.orgId)
+    point
       .tag('project', params.project)
       .tag('metric', params.metric)
       .tag('unit', params.unit)
       .tag('name', params.name)
       .floatField('value', params.value)
       .timestamp(new Date())
+
     influxWriteApi.writePoint(point)
   } catch {
     // Non-fatal — live stream + Postgres still work
@@ -300,6 +303,8 @@ interface DeviceCredential {
   orgId?: string | null
 }
 
+// Bun exposes import.meta.dir; this annotation keeps the service type-checkable with Node's TypeScript types too.
+// @ts-expect-error -- Bun runtime extension, intentionally not part of standard ImportMeta.
 const devicesFile = join(import.meta.dir, 'devices.json')
 let deviceCredentials: DeviceCredential[] = []
 
@@ -433,7 +438,7 @@ broker.on('publish', (packet, client) => {
   if (value !== null) {
     console.log(`[indos-mqtt] 📨 ${topic} = ${value} ${unit} (from ${client.id})`)
     // ── Persist to InfluxDB (parallel path, non-blocking) ──
-    persistTelemetry({ deviceId: client.id, name, project, metric, unit, value })
+    persistTelemetry({ deviceId: client.id, name, project, metric, unit, value, orgId })
     // ── Push to Prisma batch buffer (high-throughput persistence) ──
     telemetryBuffer.push({
       deviceId: client.id,
