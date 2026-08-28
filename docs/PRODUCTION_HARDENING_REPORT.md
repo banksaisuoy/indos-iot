@@ -8,8 +8,8 @@
 |---|---|
 | Remote PR head | `978cf826adbc2e3ac0b3a00f593fa6bd876ebb3c` |
 | Local handoff head | `3c72501fb5c62103e9327aa8aa5c69c3d437e849` |
-| Handoff bundle | [Google Drive รุ่น 2026-08-27.3](https://drive.google.com/drive/folders/1ermg54w5NpKF7ZLd7RXSJ9PHV9YbegzI) |
-| Master report | [FINAL_REPORT_TH.md ใน Drive](https://drive.google.com/drive/folders/1ermg54w5NpKF7ZLd7RXSJ9PHV9YbegzI) |
+| Handoff bundle | [Google Drive รุ่น 2026-08-28.4](https://drive.google.com/drive/folders/10feI_U8qb_XixTdr6XUVqU-vYb_7vigI) |
+| Master report | [FINAL_REPORT_TH.md ใน Drive](https://drive.google.com/drive/folders/10feI_U8qb_XixTdr6XUVqU-vYb_7vigI) |
 
 Remote branch มี source hardening หลักแล้ว ส่วน local handoff head มี workflow patch เพิ่มเติมที่ยัง push ไม่ได้ เพราะ credential ปัจจุบันไม่มีสิทธิ์เขียน `.github/workflows/ci.yml` การนำ workflow patch ขึ้น remote ต้องใช้ credential ที่มี `Contents: Read and write` และ `Workflows: Read and write` เท่านั้น
 
